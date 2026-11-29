@@ -62,6 +62,20 @@ python3 cluster.py down        # guarda el historial en historiales/FECHA-HORA/
 | `particion` | el líder queda solo contra las otras dos | sin violaciones; el lado solo no puede agregar; los likes convergen |
 | `falla` | una réplica aislada recibe un like y vuelve sin disco (`--empty`) | **VIOLACIÓN esperada**: fuera del modelo, el like se pierde |
 
+## Ensayo de la defensa
+
+```sh
+python3 scenarios/defensa.py          # paso a paso: Enter para seguir
+python3 scenarios/defensa.py --auto   # todo seguido, como un test (exit 1 si algo falla)
+```
+
+Recorre los pasos de la defensa: apaga el líder con dos clientes escribiendo,
+lo trae de vuelta, crea una partición y la sana, pone una réplica lenta
+(follower y líder), trae una réplica sin estado, corre check.py y termina con
+un caso fuera del modelo. En cada paso imprime qué espera según la tabla, lo
+que pasó y lo marca con ✓ o ✗. Con `python3 gateway.py` corriendo se ve en vivo
+en el navegador.
+
 ## Demo con el front
 
 ```sh
