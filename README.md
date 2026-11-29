@@ -67,6 +67,7 @@ python3 cluster.py down        # guarda el historial en historiales/FECHA-HORA/
 ```sh
 python3 scenarios/defensa.py          # paso a paso: Enter para seguir
 python3 scenarios/defensa.py --auto   # todo seguido, como un test (exit 1 si algo falla)
+python3 scenarios/defensa.py --video  # todo seguido, con pausas para leer (para grabar)
 ```
 
 Recorre los pasos de la defensa: apaga el líder con dos clientes escribiendo,

@@ -2,6 +2,7 @@
 
     python3 scenarios/defensa.py          # se detiene en cada paso (Enter para seguir)
     python3 scenarios/defensa.py --auto   # corre todo seguido, como un test
+    python3 scenarios/defensa.py --video  # seguido, con pausas para leer (grabar un video)
 
 Levanta un cluster nuevo de 3 réplicas. Si el gateway está corriendo
 (python3 gateway.py), abre http://localhost:8080/?parlante=1 y mira cada paso
@@ -17,24 +18,36 @@ import time
 
 from comun import RAIZ, chaos, cluster, esperar_lider, nuevo_cliente
 
-AUTO = "--auto" in sys.argv
+VIDEO = "--video" in sys.argv  # sin Enter, pero con pausas para que se alcance a leer
+AUTO = "--auto" in sys.argv or VIDEO
 RESULTADOS = []
 NODOS = ["n1", "n2", "n3"]
+CATALOGO = [f"c{i}" for i in range(1, 8)]  # canciones reales del catálogo (se ven bien en la página)
+
+
+def del_catalogo(i):
+    return CATALOGO[i % len(CATALOGO)]
 
 
 def titulo(texto):
     print(f"\n{'=' * 70}\n{texto}\n{'=' * 70}", flush=True)
+    if VIDEO:
+        time.sleep(1.5)
 
 
 def espero(texto):
     print(f"\n  QUÉ ESPERO: {texto}", flush=True)
-    if not AUTO:
+    if VIDEO:
+        time.sleep(5)
+    elif not AUTO:
         input("  [Enter para ejecutar] ")
 
 
 def verifico(nombre, ok, detalle=""):
     RESULTADOS.append((nombre, ok))
     print(f"  {'✓' if ok else '✗'} {nombre}{(' — ' + detalle) if detalle else ''}", flush=True)
+    if VIDEO:
+        time.sleep(1.5)
 
 
 def comando(*args):
@@ -62,7 +75,7 @@ def latencia_ms(cliente, nodo, n=5):
     tiempos = []
     for i in range(n):
         t = time.time()
-        cliente.call("agregar", node=nodo, cancion=f"lat-{nodo}-{i}-{t:.0f}")
+        cliente.call("agregar", node=nodo, cancion=del_catalogo(i))
         tiempos.append((time.time() - t) * 1000)
     return statistics.median(tiempos)
 
@@ -83,18 +96,20 @@ titulo("PASO 1a · El profesor apaga el líder mientras dos clientes escriben")
 espero("otra réplica gana una elección con un periodo MAYOR (~2-3 s); ninguna canción "
        "confirmada se pierde; las escrituras se detienen mientras no hay líder.")
 periodo_viejo = cluster.status(cluster.load())[lider]["term"]
-confirmadas = []
+confirmadas = []  # (posición que confirmó el líder, canción pedida)
 
 
-def escribir(nombre):
+def escribir(nombre, desde):
     cli = nuevo_cliente(nombre, "defensa")
     for i in range(5):
-        if cli.call("agregar", cancion=f"{nombre}-{i}").get("ok"):
-            confirmadas.append(f"{nombre}-{i}")
+        pedida = del_catalogo(desde + i)
+        r = cli.call("agregar", cancion=pedida)
+        if r.get("ok"):
+            confirmadas.append((r["result"], pedida))
         time.sleep(0.3)
 
 
-hilos = [threading.Thread(target=escribir, args=(n,)) for n in ("c2", "c3")]
+hilos = [threading.Thread(target=escribir, args=(n, k)) for n, k in (("c2", 3), ("c3", 5))]
 for h in hilos:
     h.start()
 time.sleep(1)
@@ -104,7 +119,8 @@ for h in hilos:
 nuevo = lider_distinto_de(lider)
 nuevo_periodo = cluster.status(cluster.load())[nuevo]["term"] if nuevo else None
 cola = c.call("ver_cola").get("result")["cola"]
-perdidas = [s for s in confirmadas if s not in cola]
+# Perdida = en la posición que el líder confirmó ya no está la canción pedida.
+perdidas = [(pos, s) for pos, s in confirmadas if pos >= len(cola) or cola[pos] != s]
 print("  réplicas:", estado())
 verifico("hay un líder nuevo con periodo mayor", bool(nuevo) and nuevo_periodo > periodo_viejo,
          f"{lider} p{periodo_viejo} → {nuevo} p{nuevo_periodo}")
@@ -129,8 +145,9 @@ espero(f"del lado de {lider} (1 réplica, sin mayoría) agregar NO se confirma; 
 comando("partition", lider, "/", *otros)
 nuevo = lider_distinto_de(lider)
 corto = nuevo_cliente("c4", "defensa", timeout=6)
-r_min = corto.call("agregar", node=lider, cancion="minoria")
-r_may = c.call("agregar", node=otros[0], cancion="mayoria")
+antes = len(c.call("ver_cola", node=otros[0]).get("result")["cola"])
+r_min = corto.call("agregar", node=lider, cancion="c5")
+r_may = c.call("agregar", node=otros[0], cancion="c6")
 l_min = c.call("like", node=lider, cancion="c2", usuario="lado_min")
 l_may = c.call("like", node=otros[0], cancion="c2", usuario="lado_may")
 print("  réplicas:", estado())
@@ -145,7 +162,8 @@ colas = {n: c.call("ver_cola_rapida", node=n).get("result") for n in NODOS}
 verifico("al sanar, los likes convergen en las 3 réplicas", len(set(finales.values())) == 1 and 2 in finales.values(),
          str(finales))
 verifico("al sanar, las 3 réplicas tienen la misma cola", len({str(v) for v in colas.values()}) == 1)
-verifico("la canción del lado minoritario no quedó en la cola", "minoria" not in colas[otros[0]]["cola"])
+verifico("la canción del lado minoritario no quedó en la cola", len(colas[otros[0]]["cola"]) == antes + 1,
+         f"{antes} → {len(colas[otros[0]]['cola'])} canciones (solo entró la del lado mayoritario)")
 
 # ------------------------------------------------------------------ paso 3
 lider = esperar_lider()
@@ -224,4 +242,6 @@ for nombre, ok in RESULTADOS:
 fallas = sum(not ok for _, ok in RESULTADOS)
 print(f"\n  {len(RESULTADOS) - fallas}/{len(RESULTADOS)} verificaciones OK. El cluster sigue arriba; "
       "apágalo con: python3 cluster.py down")
+if VIDEO:
+    time.sleep(8)  # que el resumen quede en pantalla
 sys.exit(1 if fallas else 0)
