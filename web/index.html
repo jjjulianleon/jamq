@@ -14,7 +14,7 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: #000; color: var(--text); height: 100vh; display: grid;
-         grid-template-rows: 1fr auto; gap: 8px; padding: 8px; overflow: hidden; }
+         grid-template-rows: 1fr; grid-auto-rows: auto; gap: 8px; padding: 8px; overflow: hidden; }
   main { display: grid; grid-template-columns: 300px 1fr 340px; gap: 8px; min-height: 0; }
   section { background: var(--panel); border-radius: var(--r); padding: 16px; overflow: auto; min-height: 0; }
   h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.5px; }
@@ -86,8 +86,96 @@
   .chip { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
           color: var(--green); margin-bottom: 12px; padding: 4px 10px; border-radius: 999px;
           background: rgba(0, 0, 0, .6); } /* fondo oscuro: se lee sobre portadas claras */
+  /* Panel de fallas (?panel=1): botones que corren chaos.py en la laptop. */
+  #panel { background: var(--bg); border-radius: var(--r); padding: 10px 16px; display: flex; flex-wrap: wrap;
+           gap: 8px; align-items: center; }
+  #panel .lbl { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--amber);
+                margin-right: 4px; }
+  #panel button { background: var(--hover); padding: 8px 14px; font-size: 14px; font-weight: 600; }
+  #panel button:hover { background: #3a3a3a; }
+  #panel button.mal { color: var(--red); }
+  #panel button.bien { color: var(--green); }
+  #panel button:disabled { opacity: .4; cursor: wait; }
+  #ultimo { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); margin-left: auto; }
+  #salida { position: fixed; inset: 6vh 8vw; margin: 0; padding: 20px; overflow: auto; z-index: 5; cursor: pointer;
+            background: #0c0c0c; border: 1px solid var(--line); border-radius: var(--r); color: #d4d4d4;
+            font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap;
+            box-shadow: 0 20px 80px rgba(0,0,0,.8); }
+  /* ---- Modo parlante: réplicas grandes arriba y demostración guiada ---- */
+  body.parlante { grid-template-rows: auto 1fr; } /* banda arriba, la app ocupa el resto */
+  body.parlante main { grid-template-columns: 430px 1fr 320px; }
+  body.parlante footer #replicas { display: none; }
+  #banda { display: grid; grid-template-columns: 1fr 360px; gap: 16px; padding: 14px 16px; }
+  #banda h2 { margin: 0 0 2px; }
+  .leyenda { color: var(--dim); font-size: 12px; margin: 0 0 10px; }
+  #nodos { display: flex; gap: 12px; align-items: stretch; }
+  .nodo { flex: 1; border-radius: 10px; padding: 12px 16px; background: var(--hover); border: 2px solid transparent;
+          transition: background .4s, border-color .4s, color .4s; min-width: 0; }
+  .nodo .cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .nodo .nom { font: 800 30px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .nodo .rol { font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+  .nodo .per { font-size: 15px; font-weight: 700; margin: 2px 0 8px; }
+  .nodo .det { font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+  .nodo .pro { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 6px; opacity: .8; }
+  .nodo .pro a { color: inherit; }
+  .nodo.leader { background: var(--green); color: #000; }
+  .nodo.leader .det { color: #0b3d1d; }
+  .nodo.candidate { border-color: var(--amber); color: var(--amber); }
+  .nodo.caida { background: #2a1215; color: var(--red); }
+  .nodo.caida .nom { text-decoration: line-through; }
+  .nodo.aislada { border: 2px dashed var(--amber); }
+  .corte { display: grid; place-items: center; color: var(--amber); font: 700 12px ui-monospace, Menlo, monospace;
+           writing-mode: vertical-rl; border-left: 3px dashed var(--amber); padding-left: 6px; }
+  #eventos { min-width: 0; display: flex; flex-direction: column; }
+  #eventos h3 { font-size: 13px; margin: 0 0 6px; color: var(--muted); }
+  #feed { list-style: none; margin: 0; padding: 0; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+          overflow: auto; max-height: 150px; }
+  #feed li { padding: 2px 0; border-bottom: 1px solid var(--line); }
+  #feed li:first-child { color: var(--text); animation: nuevo 1s; }
+  #feed time { color: var(--dim); margin-right: 6px; }
+  @keyframes nuevo { from { background: #2c3a2f; } to { background: none; } }
+  #iniciar { width: 100%; background: var(--green); color: #000; font-weight: 800; padding: 12px; font-size: 16px;
+             margin-bottom: 16px; border-radius: var(--r); }
+  #guia h2 { font-size: 22px; margin: 4px 0 12px; letter-spacing: -.3px; }
+  #guia h4 { margin: 12px 0 4px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--amber); }
+  #gtags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #1f2f24; color: var(--green); }
+  #gver { margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.5; color: #e6e6e6; }
+  #gver li { margin: 4px 0; }
+  .gtop { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 13px; }
+  .gtop button { color: var(--muted); padding: 4px 10px; font-size: 13px; }
+  #gejecutar { margin-top: 18px; width: 100%; background: var(--text); color: #000; font-weight: 800; padding: 12px;
+               border-radius: var(--r); font-size: 15px; }
+  #gejecutar:disabled { opacity: .6; cursor: wait; }
+  #gres { list-style: none; padding: 0; margin: 0; font-size: 15px; line-height: 1.45; }
+  #gres li { padding: 4px 0; }
+  #gres .ok { color: var(--green); } #gres .mal { color: var(--red); }
+  .gnav { display: flex; justify-content: space-between; margin-top: 16px; }
+  .gnav button { background: var(--hover); padding: 8px 16px; font-weight: 700; }
+  .gnav button:disabled { opacity: .3; }
+  /* ---- Control remoto (celular) ---- */
+  body.control { display: block; height: auto; overflow: auto; padding: 12px; }
+  body.control main, body.control footer { display: none; }
+  body.control #panel { margin-top: 12px; }
+  #remoto h1 small { font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+  #rreps { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 16px; }
+  #remoto h2 { font-size: 22px; margin: 6px 0 10px; }
+  #remoto h4 { margin: 14px 0 4px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--amber); }
+  #remoto p { margin: 0; font-size: 16px; line-height: 1.5; }
+  #rtags { display: flex; flex-wrap: wrap; gap: 6px; }
+  #rver { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  #rres { list-style: none; padding: 0; margin: 0; font-size: 15px; line-height: 1.45; }
+  #rres .ok { color: var(--green); } #rres .mal { color: var(--red); }
+  .grande { width: 100%; background: var(--text); color: #000; font-weight: 800; padding: 16px; font-size: 17px;
+            border-radius: var(--r); margin-top: 16px; }
+  .grande.verde { background: var(--green); }
+  .grande:disabled { opacity: .6; }
+  #remoto .gnav button { padding: 12px 20px; font-size: 16px; }
   @media (max-width: 900px) {
     body { height: auto; overflow: auto; }
+    body.parlante main { grid-template-columns: 1fr; }
+    #banda { grid-template-columns: 1fr; }
+    #nodos { flex-direction: column; }
     main { grid-template-columns: 1fr; }
     #ahora { min-height: 360px; }
     footer { grid-template-columns: 1fr; }
@@ -98,12 +186,49 @@
 </style>
 </head>
 <body>
+<section id="banda" hidden>
+  <div>
+    <h2>Réplicas</h2>
+    <p class="leyenda">verde = líder · gris = seguidora · amarillo = candidata · rojo = caída · borde punteado = aislada por una partición</p>
+    <div id="nodos"></div>
+  </div>
+  <div id="eventos"><h3>Lo que va pasando</h3><ol id="feed"></ol></div>
+</section>
+<section id="remoto" hidden>
+  <h1>Jam<b>Q</b> <small>control de la demo</small></h1>
+  <div id="rreps" aria-label="Estado de las réplicas"></div>
+  <button id="riniciar" class="grande verde">▶ Iniciar la demostración en el proyector</button>
+  <div id="rpaso" hidden>
+    <div class="gtop"><span id="rnum"></span><button id="rsalir">Salir de la guía</button></div>
+    <h2 id="rtit"></h2>
+    <div id="rtags"></div>
+    <h4>Qué digo</h4><p id="rdigo"></p>
+    <h4>Predicción (antes de presionar)</h4><p id="respero"></p>
+    <button id="rejecutar" class="grande"></button>
+    <h4 id="rpasado" hidden>Qué pasó</h4><ul id="rres"></ul>
+    <div class="gnav"><button id="rant">◀ Anterior</button><button id="rsig">Siguiente ▶</button></div>
+    <h4>En el proyector se ve</h4><ul id="rver"></ul>
+  </div>
+</section>
 <main>
   <section>
     <h1>Jam<b>Q</b></h1>
     <p class="sub" id="yo"></p>
-    <h2>Biblioteca</h2>
-    <div id="biblioteca"></div>
+    <button id="iniciar" hidden>▶ Iniciar demostración guiada</button>
+    <div id="lib">
+      <h2>Biblioteca</h2>
+      <div id="biblioteca"></div>
+    </div>
+    <div id="guia" hidden>
+      <div class="gtop"><span id="gnum"></span><button id="gsalir">Salir de la guía</button></div>
+      <h2 id="gtit"></h2>
+      <div id="gtags"></div>
+      <h4>Qué vamos a ver</h4><ul id="gver"></ul>
+      <button id="gejecutar"></button>
+      <h4 id="gpaso" hidden>Qué pasó</h4>
+      <ul id="gres"></ul>
+      <div class="gnav"><button id="gant">◀ Anterior</button><button id="gsig">Siguiente ▶</button></div>
+    </div>
   </section>
   <section id="ahora">
     <span class="chip" id="modo"></span>
@@ -117,6 +242,16 @@
     <div id="cola"></div>
   </section>
 </main>
+<div id="panel" hidden>
+  <span class="lbl">Fallas</span>
+  <button class="mal" data-falla="tirar_lider" title="python3 chaos.py kill leader">Tirar líder</button>
+  <button class="mal" data-falla="tirar_seguidora" title="python3 chaos.py kill NODO">Tirar seguidora</button>
+  <button class="mal" data-falla="aislar_lider" title="python3 chaos.py partition leader">Partición: aislar líder</button>
+  <button class="mal" data-falla="lado_chico" title="agregar y like en la réplica aislada">Probar lado chico</button>
+  <button class="bien" data-falla="reparar" title="python3 chaos.py heal + start de las caídas">Reparar todo</button>
+  <button data-falla="check" title="python3 check.py run/web.jsonl">Revisar con check.py</button>
+  <code id="ultimo"></code>
+</div>
 <footer>
   <div id="mini"></div>
   <div class="ctrl">
@@ -130,11 +265,13 @@
   <div id="replicas" aria-label="Estado de las réplicas"></div>
 </footer>
 <div id="toast" role="status"></div>
+<pre id="salida" hidden title="Clic para cerrar"></pre>
 <audio id="audio"></audio>
 
 <script>
 const q = new URLSearchParams(location.search);
 const PARLANTE = q.has("parlante");
+const CONTROL = q.has("control");  // el celular que avanza la demostración
 const usuario = q.get("u") || (() => {
   let u; try { u = localStorage.getItem("jamq-u"); } catch {}
   if (!u) { u = "oyente-" + Math.random().toString(36).slice(2, 6); try { localStorage.setItem("jamq-u", u); } catch {} }
@@ -263,6 +400,27 @@ async function pausarOReanudar() {
   if (PARLANTE && activo) sincronizar();
 }
 
+// Cada botón corre en la laptop el mismo comando de la terminal y lo muestra,
+// para que se vea que es chaos.py y no un truco de la página.
+async function correrFalla(accion, body = {}) {
+  const bs = document.querySelectorAll("#panel button");
+  bs.forEach(b => b.disabled = true);
+  $("ultimo").textContent = "corriendo…";
+  const r = await fetch("/api/" + (accion === "check" ? "check" : "falla/" + accion), { method: "POST", body: JSON.stringify(body) })
+    .then(r => r.json()).catch(() => ({ ok: false, error: "el gateway no responde" }));
+  bs.forEach(b => b.disabled = false);
+  $("ultimo").textContent = r.comandos ? "$ " + r.comandos.join("   $ ") : "";
+  if (accion === "check" && r.ok) { $("salida").textContent = r.salida; $("salida").hidden = false; }
+  replicas(); refrescar();
+  return r;
+}
+async function falla(accion) {
+  const body = accion === "lado_chico" ? { agregar: "c5", like: cola[actual] || "c1" } : {};
+  const r = await correrFalla(accion, body);
+  if (!r.ok) toast(r.error, true);
+  else if (accion !== "check") toast(r.salida);
+}
+
 async function refrescar() {
   // Los controles leen con ver_cola_rapida (eventual: cualquier réplica, puede
   // estar atrasada). El parlante usa ver_cola (linearizable, pasa por el
@@ -273,17 +431,93 @@ async function refrescar() {
   const ids = [...new Set(cola.slice(actual))];
   await Promise.all(ids.map(async id => { const l = await api("likes", { cancion: id }); if (l.ok) likes[id] = l.result; }));
   pintar();
-  if (PARLANTE && activo) { reproducir(); sincronizar(); }
+  if (PARLANTE && activo) { reproducir(); sincronizar(); reintentarSalto(); }
 }
+
+// Si una canción termina justo cuando no hay líder, el "saltar" del evento
+// ended falla. Se reintenta en cada refresco: es seguro porque saltar(pos)
+// es un compare-and-swap y nunca avanza dos veces.
+let saltando = false;
+async function reintentarSalto() {
+  const a = $("audio");
+  if (!a.ended || saltando || actual >= cola.length) return;
+  saltando = true;
+  await api("saltar", { pos: actual });
+  saltando = false;
+}
+
+// Estado de cada réplica: {nodos: {n1: {role, term, log, commit, cola, actual, likes} o null}, particion}.
+const estado = () => fetch("/api/status").then(r => r.ok ? r.json() : {}).catch(() => ({})).then(s => ({ nodos: s.nodos || {}, particion: s.particion || null, procesos: s.procesos || {} }));
+const vivos = s => Object.entries(s.nodos).filter(([, v]) => v);
+function lider(s) {  // el líder con el periodo más alto (en una partición puede haber dos)
+  let b = null;
+  for (const [n, v] of vivos(s)) if (v.role === "leader" && (!b || v.term > b.term)) b = { n, term: v.term };
+  return b;
+}
+const ROL = { leader: "líder", follower: "seguidora", candidate: "candidata" };
+let previo = null;
 
 async function replicas() {
   // Si el gateway responde con error (no hay cluster) o no responde, no hay
   // réplicas que mostrar: se ve "réplicas apagadas" en vez de un nodo falso.
-  const s = await fetch("/api/status").then(r => r.ok ? r.json() : {}).catch(() => ({}));
-  html("replicas", Object.entries(s).map(([n, st]) => !st
+  const s = await estado();
+  const tira = Object.entries(s.nodos).map(([n, st]) => !st
     ? `<span class="rep caida" title="no responde">${n}</span>`
     : `<span class="rep ${st.role}" title="${st.role}, periodo ${st.term}">${n}${st.role === "leader" ? " · líder" : ""} · p${st.term}</span>`
-  ).join("") || `<span class="rep caida" title="python3 cluster.py up --local">réplicas apagadas</span>`);
+  ).join("") || `<span class="rep caida" title="python3 cluster.py up --local">réplicas apagadas</span>`;
+  html("replicas", tira);
+  if (CONTROL) html("rreps", tira);
+  if (PARLANTE) { pintarNodos(s); eventos(s); }
+}
+
+// Cada tarjeta dice qué proceso del sistema operativo es y en qué puerto
+// escucha: son 3 programas separados, y el enlace abre el /status de esa réplica.
+function proceso(pr) {
+  if (!pr) return "";
+  const url = `http://localhost:${pr.puerto}/status`;
+  return `<div class="pro">${pr.pid ? `proceso ${pr.pid} · ` : ""}<a href="${url}" target="_blank" rel="noopener">puerto ${pr.puerto}</a></div>`;
+}
+function tarjeta(n, v, aislada, pr) {
+  if (!v) return `<div class="nodo caida"><div class="cab"><span class="nom">${n}</span><span class="rol">caída</span></div>
+    <div class="per">no responde</div><div class="det">proceso apagado</div>${proceso(pr && { puerto: pr.puerto })}</div>`;
+  return `<div class="nodo ${v.role}${aislada ? " aislada" : ""}">
+    <div class="cab"><span class="nom">${n}</span><span class="rol">${ROL[v.role] || v.role}${aislada ? " · aislada" : ""}</span></div>
+    <div class="per">periodo ${v.term}</div>
+    <div class="det">log ${v.log} · commit ${v.commit}<br>cola ${v.cola} · suena #${v.actual + 1}${v.pausado ? " (pausa)" : ""}<br>likes ${v.likes}</div>${proceso(pr)}</div>`;
+}
+
+function pintarNodos(s) {
+  const nombres = Object.keys(s.nodos);
+  if (!nombres.length) return html("nodos", `<div class="nodo caida"><span class="nom">—</span><div class="per">réplicas apagadas: bash demo.sh</div></div>`);
+  // Con partición, cada lado va junto y entre los dos se dibuja el corte.
+  const p = s.particion;
+  const chico = p ? new Set(p.reduce((a, b) => a.length <= b.length ? a : b)) : new Set();
+  const grupos = p || [nombres];
+  html("nodos", grupos.map(g => g.map(n => tarjeta(n, s.nodos[n], chico.has(n), s.procesos[n])).join("")).join(`<div class="corte">✂ corte de red</div>`));
+}
+
+function eventos(s) {
+  // Compara con la foto anterior y anota lo que cambió (elecciones, caídas, particiones).
+  const ev = [];
+  if (previo) {
+    for (const [n, v] of Object.entries(s.nodos)) {
+      const a = previo.nodos[n];
+      if (a && !v) ev.push(`${n} se cayó`);
+      else if (!a && v) ev.push(`${n} volvió como ${ROL[v.role]} (periodo ${v.term})`);
+      else if (a && v) {
+        if (v.role !== a.role && v.role === "leader") ev.push(`${n} ganó la elección: LÍDER del periodo ${v.term}`);
+        else if (v.role !== a.role && v.role === "candidate") ev.push(`${n} se postula en el periodo ${v.term}`);
+        else if (v.role !== a.role && a.role === "leader") ev.push(`${n} deja de ser líder (ve el periodo ${v.term})`);
+        if (v.log < a.log) ev.push(`${n} borró ${a.log - v.log} entradas sin commit`);
+        if (v.commit > a.commit && a.commit === 0 && v.role !== "leader") ev.push(`${n} se puso al día: commit ${v.commit}`);
+      }
+    }
+    const pa = JSON.stringify(previo.particion), pn = JSON.stringify(s.particion);
+    if (pa !== pn) ev.push(s.particion ? `✂ partición: ${s.particion.map(g => g.join(" ")).join("  |  ")}` : "red unida otra vez (heal)");
+  }
+  if (Object.keys(s.nodos).length) previo = s;
+  const hora = new Date().toLocaleTimeString("es", { hour12: false });
+  if (ev.length) $("feed").insertAdjacentHTML("afterbegin", ev.reverse().map(e => `<li><time>${hora}</time>${esc(e)}</li>`).join(""));
 }
 
 
@@ -293,6 +527,7 @@ document.addEventListener("click", e => {
   else if (b.dataset.like) like(b.dataset.like);
   else if (b.id === "saltar") saltar();
   else if (b.id === "pausa") pausarOReanudar();
+  else if (b.dataset.falla) falla(b.dataset.falla);
   else if (b.id === "empezar") {
     // "Empezar a sonar" significa que suene: si la cola estaba en pausa, reanuda para todos.
     activo = true; sonando = null;
@@ -308,6 +543,315 @@ function iconoPausa() {
   html("pausa", pausado ? ICONO.play : ICONO.pausa);
   $("pausa").title = $("pausa").ariaLabel = pausado ? "Reanudar para todos" : "Pausar para todos";
 }
+// ======================= Demostración guiada (parlante) =======================
+// Cada paso dice qué explicar y qué se espera; "Ejecutar" hace la acción
+// (operaciones de la app o chaos.py) y verifica lo que pasó con el estado real
+// de las réplicas. Los pasos siguen el enunciado: normal, cae una réplica,
+// vuelve y se pone al día, cae el líder, partición, check.py.
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+const chk = (ok, txt) => ({ ok: !!ok, txt });
+const nombre = id => (catalogo[id] || { titulo: id }).titulo;
+const caidas = s => Object.entries(s.nodos).filter(([, v]) => !v).map(([n]) => n);
+const lideres = s => vivos(s).filter(([, v]) => v.role === "leader");
+const igual = (s, k) => { const v = vivos(s).map(([, x]) => x[k]); return v.length > 0 && v.every(x => x === v[0]); };
+const alDia = s => vivos(s).length === Object.keys(s.nodos).length && igual(s, "commit") && igual(s, "cola");
+async function esperar(cond, ms = 15000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    const s = await estado();
+    if (cond(s)) return { s, t: (Date.now() - t0) / 1000 };
+    await dormir(300);
+  }
+  return null;
+}
+async function cronometrar(op, args) {
+  const t0 = performance.now(); const r = await api(op, args);
+  return { ...r, ms: Math.round(performance.now() - t0) };
+}
+const memo = {};
+
+const PASOS = [
+  { t: "JamQ: una cola de música en 3 réplicas",
+    tags: ["3 réplicas", "Raft para la cola", "G-set + gossip para likes"],
+    ver: ["Arriba, cada tarjeta es un proceso distinto, con su propio puerto y su propio disco", "Una réplica es la líder (verde): ordena todos los cambios de la cola", "Las tres están en el mismo periodo: hubo una sola elección"],
+    digo: "JamQ es la cola compartida de una fiesta: cada invitado agrega, da like, salta o pausa desde su teléfono, y este navegador es el parlante. Corre en 3 réplicas (n1, n2, n3) que solo se hablan por mensajes. La cola usa Raft: un líder elegido por mayoría ordena todo. Los likes usan un G-set con gossip, porque no necesitan orden.",
+    espero: "Arriba: una réplica LÍDER (verde) y dos seguidoras, todas en el mismo periodo.",
+    accion: "Comprobar las réplicas",
+    async run() {
+      const s = await estado(), l = lider(s);
+      return [chk(vivos(s).length === 3, `${vivos(s).length} de 3 réplicas vivas`),
+              chk(lideres(s).length === 1, l ? `un solo líder: ${l.n}, en el periodo ${l.term}` : "todavía no hay líder: espera 2 s y repite")];
+    } },
+  { t: "Normal: agregar canciones (linearizable)",
+    tags: ["linearizable", "log de Raft", "commit por mayoría"],
+    ver: ["Cada canción entra al log del líder y se copia a las seguidoras", "Con 2 de 3 copias hay commit, y recién ahí se responde «agregada»", "En las tarjetas, log y commit suben igual en las tres"],
+    digo: "agregar va al líder. El líder la anota en su log y la manda a las seguidoras. Cuando la mayoría (2 de 3) la tiene, hay commit, todas la aplican en el mismo orden y recién ahí responde «agregada».",
+    espero: "Las canciones aparecen en la cola. En las tarjetas, log, commit y cola suben igual en las 3 réplicas.",
+    accion: "Agregar 4 canciones",
+    async run() {
+      const out = [];
+      for (const id of ["c1", "c3", "c6", "c4"]) {
+        const r = await cronometrar("agregar", { cancion: id });
+        out.push(chk(r.ok, r.ok ? `agregada ${nombre(id)} en la posición ${r.result + 1} (${r.ms} ms)` : `no se pudo: ${motivo(r.error)}`));
+        refrescar();
+      }
+      const w = await esperar(alDia, 5000);
+      out.push(chk(w, w ? `las 3 réplicas tienen la misma cola (commit ${vivos(w.s)[0][1].commit})` : "las réplicas no coinciden"));
+      return out;
+    } },
+  { t: "Likes (consistencia eventual)",
+    tags: ["eventual", "G-set", "gossip"],
+    ver: ["Cualquier réplica acepta el like al instante, sin esperar al líder", "Cada 0,5 s las réplicas se pasan sus likes y los unen", "En menos de un segundo las tres tienen los mismos likes"],
+    digo: "El like no pasa por el líder: cualquier réplica lo acepta al instante y lo guarda en un G-set (quién dio like a qué). Cada medio segundo se pasan sus conjuntos por gossip y hacen la unión, que no depende del orden.",
+    espero: "Responde en ~1 ms y en menos de un segundo las 3 réplicas tienen los mismos likes.",
+    accion: "Ana y Beto dan like",
+    async run() {
+      const id = cola[actual] || "c1";
+      const a = await cronometrar("like", { cancion: id, usuario: "ana" });
+      const b = await cronometrar("like", { cancion: id, usuario: "beto" });
+      refrescar();
+      const w = await esperar(s => igual(s, "likes"), 5000);
+      return [chk(a.ok && b.ok, `like de ana (${a.ms} ms) y de beto (${b.ms} ms) a ${nombre(id)}`),
+              chk(w, w ? `el gossip llevó los likes a las 3 réplicas (${vivos(w.s)[0][1].likes} likes en cada una)` : "los likes no coinciden")];
+    } },
+  { t: "Doble salto: saltar con condición (CAS)",
+    tags: ["linearizable", "compare-and-swap"],
+    ver: ["Dos personas presionan saltar al mismo tiempo", "saltar(pos) solo avanza si la canción actual sigue siendo pos", "Avanza una sola canción, no dos"],
+    digo: "saltar(pos) solo avanza si la canción actual sigue siendo pos. Si dos personas saltan a la vez, el líder las ordena en el log: la primera avanza y la segunda ve que ya no está en pos y no hace nada.",
+    espero: "Dos saltos al mismo tiempo, pero avanza una sola canción.",
+    accion: "Saltar dos veces a la vez",
+    async run() {
+      await refrescar();
+      const pos = actual;
+      const [a, b] = await Promise.all([api("saltar", { pos }), api("saltar", { pos })]);
+      refrescar();
+      const n = [a, b].filter(r => r.ok && r.result === true).length;
+      return [chk(a.ok && b.ok, `las dos llegaron (respuestas: ${a.result} y ${b.result})`),
+              chk(n === 1, n === 1 ? `avanzó una sola canción: de la #${pos + 1} a la #${pos + 2}` : `avanzaron ${n}`)];
+    } },
+  { t: "Pausa para todos (replicada)",
+    tags: ["linearizable", "estado replicado"],
+    ver: ["La pausa también pasa por el log: todos ven el mismo estado", "Pausar fija el estado, no lo alterna: dos pausas a la vez dejan la música pausada", "El parlante obedece, y 3 s después se reanuda"],
+    digo: "Pausar también va por Raft, así cualquier invitado pausa y el parlante obedece. Pausar fija el estado en vez de alternarlo: si dos pausan a la vez, queda pausado.",
+    espero: "Dos pausas a la vez dejan la música pausada; 3 s después se reanuda.",
+    accion: "Pausar dos veces a la vez",
+    async run() {
+      const [a, b] = await Promise.all([api("pausar"), api("pausar")]);
+      await refrescar();
+      const out = [chk(a.ok && b.ok && a.result && b.result, "las dos pausas dejan la cola pausada (no se alterna)")];
+      await dormir(3000);
+      const r = await api("reanudar"); refrescar();
+      out.push(chk(r.ok && r.result === false, "reanudada para todos"));
+      return out;
+    } },
+  { t: "Cae una seguidora",
+    tags: ["falla: se cae un proceso", "mayoría 2 de 3"],
+    ver: ["Se apaga el proceso de una seguidora", "El líder sigue teniendo mayoría: él y la otra seguidora", "No hay elección y agregar sigue funcionando"],
+    digo: "Con 3 réplicas la mayoría es 2. Si cae una seguidora, el líder sigue teniendo mayoría (él y la otra), así que la app sigue igual y no hay elección.",
+    espero: "La seguidora aparece caída, el líder no cambia y agregar sigue funcionando.",
+    accion: "Tirar una seguidora",
+    async run() {
+      const l0 = lider(await estado());
+      const r = await correrFalla("tirar_seguidora");
+      await dormir(500);
+      const a = await cronometrar("agregar", { cancion: "c7" }); refrescar();
+      const l1 = lider(await estado());
+      return [chk(r.ok, r.ok ? `$ ${r.comandos[0]} → ${r.salida}` : r.error),
+              chk(a.ok, `agregar sigue funcionando con 2 de 3 (${a.ms} ms)`),
+              chk(l0 && l1 && l0.n === l1.n, l1 ? `el líder sigue siendo ${l1.n}, periodo ${l1.term}: no hubo elección` : "no hay líder")];
+    } },
+  { t: "La réplica vuelve y se pone al día",
+    tags: ["recuperación", "reparación del log"],
+    ver: ["La réplica vuelve con su disco: periodo, voto y log", "El líder le reenvía las entradas que se perdió", "Su log y su commit alcanzan a los del líder"],
+    digo: "La réplica vuelve con su disco (periodo, voto y log). Le faltan las entradas de mientras estaba caída: el líder se las reenvía (reparación del log) y ella las aplica antes de mostrarlas.",
+    espero: "Vuelve como seguidora y su log y commit alcanzan a los del líder.",
+    accion: "Revivir la réplica caída",
+    async run() {
+      const c = caidas(await estado());
+      const r = await correrFalla("reparar");
+      const w = await esperar(alDia);
+      return [chk(r.ok, r.ok ? `$ ${r.comandos.join("  $ ")}` : r.error),
+              chk(w, w ? `${c.join(", ") || "la réplica"} volvió y se puso al día en ${w.t.toFixed(1)} s (commit ${vivos(w.s)[0][1].commit} en las 3)` : "no se puso al día")];
+    } },
+  { t: "Cae el líder",
+    tags: ["falla del líder", "elección", "periodo nuevo"],
+    ver: ["Se apaga el proceso del líder", "Las seguidoras dejan de recibir su latido (cada 0,3 s) y una se postula", "Gana con 2 votos en un periodo mayor, y la música no se detiene", "No se pierde nada confirmado"],
+    digo: "Las seguidoras dejan de recibir el «sigo vivo» (cada 0,3 s). Al que primero se le vence su timeout al azar (1,5–3 s) se postula en un periodo nuevo; con 2 votos gana. Lo confirmado estaba en la mayoría, así que no se pierde nada.",
+    espero: "~2 s sin líder, un líder nuevo con un periodo mayor, la música sigue y agregar vuelve a funcionar.",
+    accion: "Tirar el líder",
+    async run() {
+      const l0 = lider(await estado());
+      const r = await correrFalla("tirar_lider");
+      const w = await esperar(s => { const l = lider(s); return l && l.n !== l0.n && l.term > l0.term; });
+      const l1 = w && lider(w.s);
+      const a = await cronometrar("agregar", { cancion: "c2" }); refrescar();
+      return [chk(r.ok, `cayó ${l0.n}, el líder del periodo ${l0.term}`),
+              chk(w, w ? `${l1.n} ganó la elección: líder del periodo ${l1.term} (tardó ${w.t.toFixed(1)} s)` : "no apareció un líder nuevo"),
+              chk(a.ok, `agregar funciona con el nuevo líder (${a.ms} ms)`),
+              chk(!$("audio").paused || pausado, "la música siguió sonando: el parlante ya tenía la canción")];
+    } },
+  { t: "Vuelve el líder viejo",
+    tags: ["periodos"],
+    ver: ["Vuelve con su disco, pero ve que hay un periodo mayor", "No intenta mandar: se vuelve seguidora", "El líder nuevo le pasa lo que se perdió"],
+    digo: "Vuelve con su disco, pero ve que ya hay un periodo mayor: no intenta mandar, se vuelve seguidora y el líder nuevo le pasa lo que se perdió.",
+    espero: "Vuelve como seguidora, con el periodo nuevo, y al día.",
+    accion: "Revivir el líder viejo",
+    async run() {
+      const c = caidas(await estado());
+      const r = await correrFalla("reparar");
+      const w = await esperar(alDia);
+      const v = w && c[0] && w.s.nodos[c[0]];
+      return [chk(r.ok, r.ok ? `$ ${r.comandos.join("  $ ")}` : r.error),
+              chk(v && v.role === "follower", v ? `${c[0]} volvió como ${ROL[v.role]} en el periodo ${v.term}` : "no volvió"),
+              chk(w, w ? "las 3 réplicas tienen la misma cola" : "no se puso al día")];
+    } },
+  { t: "Partición: el líder queda aislado",
+    tags: ["partición", "mayoría", "disponibilidad"],
+    ver: ["Se corta la red entre el líder y las otras dos; nadie se cae", "El lado de 2 elige un líder nuevo en un periodo mayor", "El lado de 1 no puede confirmar agregar: no tiene mayoría", "Los likes funcionan en los dos lados"],
+    digo: "Se corta la red: el líder queda solo y las otras dos juntas. Nadie se cayó, pero no se pueden hablar. El lado de 2 tiene mayoría: elige un líder nuevo en un periodo mayor. El líder aislado sigue creyéndose líder, pero sin mayoría no puede confirmar nada. Los likes funcionan en los dos lados.",
+    espero: "Dos verdes en periodos distintos. En el lado chico agregar no responde y like sí; por el lado grande agregar funciona.",
+    accion: "Aislar al líder",
+    async run() {
+      const l0 = lider(await estado()); memo.aislado = l0.n;
+      const r = await correrFalla("aislar_lider");
+      const w = await esperar(s => { const l = lider(s); return l && l.n !== l0.n && l.term > l0.term; });
+      const l1 = w && lider(w.s), viejo = w && w.s.nodos[l0.n];
+      const out = [chk(r.ok, `$ ${r.comandos ? r.comandos[0] : ""} → ${l0.n} queda solo contra las otras dos`),
+                   chk(w, w ? `el lado con mayoría eligió a ${l1.n}, líder del periodo ${l1.term} (${w.t.toFixed(1)} s)` : "no hubo líder nuevo")];
+      if (viejo) out.push(chk(true, `${l0.n} sigue en el periodo ${viejo.term} como ${ROL[viejo.role]}: hay dos verdes, pero nunca dos líderes en el mismo periodo`));
+      const lc = await correrFalla("lado_chico", { agregar: "c5", like: cola[actual] || "c1" });
+      out.push(chk(lc.agregar && !lc.agregar.ok, `agregar en ${l0.n} (lado chico): sin respuesta en 3 s, no tiene mayoría para el commit`));
+      out.push(chk(lc.like && lc.like.ok, `like en ${l0.n} (lado chico): ok al instante, el G-set no necesita líder`));
+      const a = await cronometrar("agregar", { cancion: "c5" }); refrescar();
+      out.push(chk(a.ok, `agregar por el lado con mayoría: funciona (${a.ms} ms)`));
+      return out;
+    } },
+  { t: "Se une la red otra vez",
+    tags: ["fin de la partición"],
+    ver: ["El líder viejo ve el periodo mayor y se baja", "Lo que anotó sin commit se borra: nadie recibió «listo» por eso", "El gossip junta los likes de los dos lados: las tres réplicas quedan iguales"],
+    digo: "Al sanar, el líder viejo recibe mensajes con un periodo mayor: entiende que quedó atrás y se baja. Las entradas que anotó sin commit chocan con el log del líder nuevo y se borran; nadie recibió «listo» por ellas, así que no se pierde nada confirmado. El gossip junta los likes de los dos lados.",
+    espero: "Un solo líder, y las 3 réplicas con la misma cola y los mismos likes.",
+    accion: "Unir la red (heal)",
+    async run() {
+      const r = await correrFalla("reparar");
+      const w = await esperar(s => lideres(s).length === 1 && alDia(s) && igual(s, "likes"));
+      const l = w && lider(w.s), v = w && memo.aislado && w.s.nodos[memo.aislado];
+      return [chk(r.ok, r.ok ? `$ ${r.comandos.join("  $ ")}` : r.error),
+              chk(v && v.role !== "leader", v ? `${memo.aislado} vio el periodo ${v.term} y se bajó a ${ROL[v.role]}` : "no se pudo ver al líder viejo"),
+              chk(w, w ? `un solo líder (${l.n}, periodo ${l.term}); misma cola (commit ${vivos(w.s)[0][1].commit}) y mismos likes (${vivos(w.s)[0][1].likes}) en las 3` : "las réplicas no coinciden")];
+    } },
+  { t: "Evidencia: check.py revisa todo lo que pasó",
+    tags: ["evidencia", "historial"],
+    ver: ["Todo lo de esta demo quedó en un historial: inicio, fin y respuesta de cada pedido", "check.py busca un orden único que explique todas las respuestas (linearizability)", "También revisa convergencia y un líder por periodo, y mide el costo"],
+    digo: "Todo lo que hicimos quedó en un historial (run/web.jsonl): cada pedido con su hora de inicio, fin y respuesta. check.py busca un orden único que explique todas las respuestas (linearizability), revisa que las réplicas converjan y que nunca haya dos líderes en el mismo periodo, y mide el costo.",
+    espero: "Resultado: sin violaciones. En el costo, agregar tarda más que like y tuvo tiempo sin respuestas durante las fallas.",
+    accion: "Correr check.py",
+    async run() {
+      const r = await correrFalla("check");
+      return [chk(r.ok && /sin violaciones/.test(r.salida), r.ok ? (/sin violaciones/.test(r.salida) ? "check.py: sin violaciones" : "check.py encontró una violación: revisa la salida") : r.error),
+              chk(true, "clic en la salida para cerrarla")];
+    } },
+  { t: "Cierre: el límite del diseño",
+    tags: ["modelo del sistema", "costo"],
+    ver: ["Modelo: crash-recovery con disco; tolera 1 caída de 3", "Fuera del modelo: una réplica que vuelve sin disco (escenario falla)", "Costo: sin fallas, milisegundos; con fallas, la cola espera y los likes no"],
+    digo: "Mi modelo es crash-recovery con disco y tolera 1 caída de 3. Fuera del modelo: una réplica que vuelve sin disco olvida su voto y los likes que solo ella tenía (escenario falla, check.py da VIOLACIÓN a propósito). El costo: sin fallas la diferencia es de milisegundos; con fallas la cola se congela segundos y los likes no.",
+    espero: "Los 5 escenarios están en salidas/: normal, replica, lider y particion sin violaciones; falla con la violación esperada.",
+    accion: "Terminar",
+    async run() { return [chk(true, "fin de la demostración: preguntas")]; } },
+];
+
+let paso = 0, ultimaOrden = null, ocupado = false;
+// La guía vive en el gateway (/api/control): el parlante y el celular la
+// cambian y los dos la siguen. Solo el parlante ejecuta los pasos.
+const enviarControl = cambios => fetch("/api/control", { method: "POST", body: JSON.stringify(cambios) })
+  .then(r => r.json()).catch(() => null);
+
+function mostrarPaso(i, avisar = true) {
+  paso = i; const p = PASOS[i];
+  $("gnum").textContent = `Paso ${i + 1} de ${PASOS.length}`;
+  // En pantalla va lo que el público ve; digo/espero son las notas (celular y docs/guion.md).
+  $("gtit").textContent = p.t;
+  $("gtags").innerHTML = p.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("");
+  $("gver").innerHTML = p.ver.map(v => `<li>${esc(v)}</li>`).join("");
+  $("gpaso").hidden = true;
+  $("gejecutar").textContent = "▶ " + p.accion; $("gejecutar").disabled = false;
+  $("gres").innerHTML = "";
+  $("gant").disabled = i === 0; $("gsig").disabled = i === PASOS.length - 1;
+  if (avisar) enviarControl({ paso: i });
+}
+const lista = res => res.map(r => `<li class="${r.ok ? "ok" : "mal"}">${r.ok ? "✓" : "✗"} ${esc(r.txt)}</li>`).join("");
+async function ejecutarPaso(local = true) {
+  if (ocupado) return;
+  ocupado = true;
+  const b = $("gejecutar"); b.disabled = true; b.textContent = "corriendo…";
+  if (local) { const c = await enviarControl({ ejecutar: true }); if (c) ultimaOrden = c.orden; }
+  const orden = ultimaOrden, n = paso;
+  let res;
+  try { res = await PASOS[n].run(); } catch (e) { res = [chk(false, "error: " + e.message)]; }
+  $("gpaso").hidden = false;
+  $("gres").innerHTML = lista(res);
+  b.textContent = "↻ Repetir"; b.disabled = false;
+  ocupado = false;
+  enviarControl({ resultado: { orden, paso: n, items: res } });
+}
+function guia(on, avisar = true) {
+  $("guia").hidden = !on; $("lib").hidden = on; $("iniciar").hidden = on;
+  if (on) { sonando = null; mostrarPaso(avisar ? 0 : paso, false); refrescar(); }
+  if (avisar) enviarControl({ activa: on, paso: 0 });
+}
+async function seguirControl() {
+  // El parlante obedece al celular: abre o cierra la guía, cambia de paso y
+  // ejecuta cuando "orden" sube. Al cargar no repite órdenes viejas.
+  const c = await fetch("/api/control").then(r => r.json()).catch(() => null);
+  if (!c) return;
+  if (ultimaOrden === null) ultimaOrden = c.orden;
+  if (c.activa === $("guia").hidden) guia(c.activa, false);
+  if (!c.activa) return;
+  if (c.paso !== paso && !ocupado) mostrarPaso(c.paso, false);
+  if (c.orden > ultimaOrden && !ocupado) { ultimaOrden = c.orden; ejecutarPaso(false); }
+}
+$("iniciar").addEventListener("click", () => { activo = true; guia(true); });  // el clic también habilita el audio
+$("gsalir").addEventListener("click", () => guia(false));
+$("gejecutar").addEventListener("click", () => ejecutarPaso());
+$("gant").addEventListener("click", () => mostrarPaso(paso - 1));
+$("gsig").addEventListener("click", () => mostrarPaso(paso + 1));
+
+// ---- Control remoto (celular): las notas para quien presenta y los botones.
+let rpaso = 0;
+async function remoto() {
+  const c = await fetch("/api/control").then(r => r.json()).catch(() => null);
+  if (!c) return;
+  $("riniciar").hidden = c.activa; $("rpaso").hidden = !c.activa;
+  if (!c.activa) return;
+  rpaso = c.paso; const p = PASOS[c.paso];
+  $("rnum").textContent = `Paso ${c.paso + 1} de ${PASOS.length}`;
+  html("rtit", esc(p.t));
+  html("rtags", p.tags.map(t => `<span class="tag">${esc(t)}</span>`).join(""));
+  html("rdigo", esc(p.digo)); html("respero", esc(p.espero));
+  html("rver", p.ver.map(v => `<li>${esc(v)}</li>`).join(""));
+  const r = c.resultado && c.resultado.paso === c.paso ? c.resultado.items : null;
+  $("rejecutar").disabled = c.corriendo;
+  $("rejecutar").textContent = c.corriendo ? "corriendo en el proyector…" : r ? "↻ Repetir" : "▶ " + p.accion;
+  $("rpasado").hidden = !r; html("rres", r ? lista(r) : "");
+  $("rant").disabled = c.paso === 0; $("rsig").disabled = c.paso === PASOS.length - 1;
+}
+const ordenar = cambios => enviarControl(cambios).then(c => {
+  if (c && c.error) toast(c.error, true);
+  remoto();
+});
+$("riniciar").addEventListener("click", () => ordenar({ activa: true, paso: 0 }));
+$("rsalir").addEventListener("click", () => ordenar({ activa: false }));
+$("rejecutar").addEventListener("click", () => ordenar({ ejecutar: true }));
+$("rant").addEventListener("click", () => ordenar({ paso: rpaso - 1 }));
+$("rsig").addEventListener("click", () => ordenar({ paso: rpaso + 1 }));
+
+if (PARLANTE) {
+  document.body.classList.add("parlante"); $("banda").hidden = false; $("iniciar").hidden = false;
+  setInterval(seguirControl, 500);
+}
+if (CONTROL) { document.body.classList.add("control"); $("remoto").hidden = false; remoto(); setInterval(remoto, 600); }
+$("panel").hidden = !(q.has("panel") || PARLANTE || CONTROL);
+$("salida").addEventListener("click", () => $("salida").hidden = true);
 $("audio").addEventListener("ended", saltar);  // al terminar, el parlante pide saltar (CAS: no hay doble salto)
 $("audio").addEventListener("timeupdate", () => {
   const a = $("audio"); $("t0").textContent = mmss(a.currentTime); $("t1").textContent = mmss(a.duration);
@@ -316,7 +860,7 @@ $("audio").addEventListener("timeupdate", () => {
 
 fetch("catalogo.json").then(r => r.json()).then(c => {
   c.forEach(s => catalogo[s.id] = s); pintarBiblioteca(); pintar(); refrescar(); replicas();
-  setInterval(refrescar, 1000); setInterval(replicas, 2000);
+  setInterval(refrescar, 1000); setInterval(replicas, PARLANTE ? 800 : 2000);
 });
 </script>
 </body>

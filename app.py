@@ -52,7 +52,12 @@ class App(Node):
         self._reiniciar_eleccion()
 
     def status(self):
-        return {"role": self.role, "term": self.disk["term"]}
+        # role y term los usan chaos.py y check.py. El resto es solo para que
+        # la página muestre cada réplica por dentro (no cambia el protocolo).
+        v = vista(self.estado)
+        return {"role": self.role, "term": self.disk["term"], "log": len(self.log_), "commit": self.commit,
+                "cola": len(v["cola"]), "actual": v["actual"], "pausado": v["pausado"],
+                "likes": sum(map(len, list(self.disk["likes"].values())))}
 
     # ---------------------------------------------------------------- helpers
     @property

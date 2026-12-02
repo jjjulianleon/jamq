@@ -91,6 +91,20 @@ Si la página dice "las réplicas no están corriendo", falta `python3 cluster.p
 - La barra de abajo muestra cada réplica, su rol y su periodo. Prueba con
   `python3 chaos.py kill leader` o `python3 chaos.py partition n1 / n2 n3`.
 
+En el parlante, arriba se ve cada réplica en grande (rol, periodo, log,
+commit, cola y likes) y "Lo que va pasando" anota elecciones, caídas y
+particiones. Abajo, el panel de fallas corre los mismos comandos de
+`chaos.py` y `check.py` (solo desde la laptop o por Tailscale: el
+gateway rechaza esos pedidos si vienen de otra IP). "Iniciar demostración guiada" recorre
+los pasos del enunciado: cada paso dice qué explicar y qué se espera, lo
+ejecuta y verifica el resultado con el estado real de las réplicas. El
+guion está en `docs/guion.md`.
+
+Control remoto: `http://IP-TAILSCALE:8080/?control=1` en el celular muestra
+las notas de cada paso y los botones; el parlante sigue al celular y ejecuta
+cada paso (el gateway guarda el paso actual en `/api/control`). Solo responde
+a la laptop y a dispositivos de Tailscale (100.64.0.0/10).
+
 Todo lo que se hace en la página queda en `run/web.jsonl`:
 `python3 check.py run/web.jsonl`.
 

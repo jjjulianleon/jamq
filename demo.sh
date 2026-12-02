@@ -6,4 +6,6 @@ set -e
 cd "$(dirname "$0")"
 MODO="--local"; [ "${1:-}" = "--docker" ] && MODO=""
 python3 cluster.py up $MODO
+# Un gateway viejo (de otra corrida) ocuparía el puerto 8080: se cierra antes.
+pkill -f "gateway.py" 2>/dev/null && sleep 0.5 || true
 exec python3 gateway.py
