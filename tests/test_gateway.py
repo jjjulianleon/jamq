@@ -48,6 +48,13 @@ class TestGateway(unittest.TestCase):
         c = gateway.actualizar_control({"paso": 4})  # cambiar de paso borra el resultado
         self.assertIsNone(c["resultado"])
 
+    def test_canciones_con_like(self):
+        hist = [{"op": "like", "args": {"cancion": "c3", "usuario": "ana"}},
+                {"op": "agregar", "args": {"cancion": "c1"}},
+                {"op": "like", "args": {"cancion": "c1", "usuario": "beto"}},
+                {"op": "like", "args": {"cancion": "c3", "usuario": "beto"}}]
+        self.assertEqual(gateway.canciones_con_like(hist), ["c1", "c3"])
+
     def test_no_existe(self):
         self.assertIsNone(gateway.ruta_estatica("/nada.txt"))
 

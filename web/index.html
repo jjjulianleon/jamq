@@ -97,10 +97,32 @@
   #panel button.bien { color: var(--green); }
   #panel button:disabled { opacity: .4; cursor: wait; }
   #ultimo { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); margin-left: auto; }
-  #salida { position: fixed; inset: 6vh 8vw; margin: 0; padding: 20px; overflow: auto; z-index: 5; cursor: pointer;
-            background: #0c0c0c; border: 1px solid var(--line); border-radius: var(--r); color: #d4d4d4;
-            font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap;
+  /* Resultado de check.py: un resumen en preguntas simples y, abajo, la salida original. */
+  #salida { position: fixed; inset: 4vh 6vw; padding: 24px 28px; overflow: auto; z-index: 5; cursor: pointer;
+            background: #0c0c0c; border: 1px solid var(--line); border-radius: var(--r); color: #e6e6e6;
             box-shadow: 0 20px 80px rgba(0,0,0,.8); }
+  #salida .veredicto { font-size: 26px; margin: 0 0 4px; }
+  #salida .ok { color: var(--green); } #salida .mal { color: var(--red); } #salida .neutro { color: var(--muted); }
+  #salida .intro { color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+  #salida .preg { border-top: 1px solid var(--line); padding: 12px 0; }
+  #salida h3 { margin: 0 0 6px; font-size: 18px; }
+  #salida h3 small { color: var(--dim); font-weight: 600; font-size: 12px; margin-left: 6px; }
+  #salida .preg p { margin: 2px 0; font-size: 16px; line-height: 1.45; }
+  #salida table { border-collapse: collapse; width: 100%; font-size: 15px; margin-top: 6px; }
+  #salida th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 4px 8px; }
+  #salida td { padding: 5px 8px; border-top: 1px solid var(--line); }
+  #salida td.n { text-align: right; font-variant-numeric: tabular-nums; width: auto; color: inherit; font-size: 15px; }
+  #salida .nota { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  #salida details { margin-top: 14px; cursor: default; }
+  #salida summary { cursor: pointer; color: var(--muted); }
+  #salida pre { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; color: #d4d4d4; }
+  #salida tr.fuerte td:first-child { color: var(--green); }
+  #salida tr.debil td:first-child { color: var(--amber); }
+  #salida td code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  #vertabla { position: fixed; right: 24px; bottom: 26px; z-index: 4; background: var(--hover); padding: 10px 16px;
+              font-weight: 700; font-size: 14px; }
+  #vertabla:hover { background: #3a3a3a; }
+  #salida .cerrar { position: sticky; top: 0; float: right; color: var(--muted); font-size: 14px; }
   /* ---- Modo parlante: réplicas grandes arriba y demostración guiada ---- */
   body.parlante { grid-template-rows: auto 1fr; } /* banda arriba, la app ocupa el resto */
   body.parlante main { grid-template-columns: 430px 1fr 320px; }
@@ -267,7 +289,8 @@
   <div id="replicas" aria-label="Estado de las réplicas"></div>
 </footer>
 <div id="toast" role="status"></div>
-<pre id="salida" hidden title="Clic para cerrar"></pre>
+<div id="salida" hidden title="Clic para cerrar"></div>
+<button id="vertabla" hidden>▦ Tabla de operaciones</button>
 <audio id="audio"></audio>
 
 <script>
@@ -402,6 +425,58 @@ async function pausarOReanudar() {
   if (PARLANTE && activo) sincronizar();
 }
 
+// Traduce la salida de check.py a cuatro preguntas simples. La salida
+// original queda abajo, en "Ver la salida original de check.py".
+const FUERTES = new Set(["agregar", "saltar", "pausar", "reanudar", "ver_cola"]);
+const OPS_TXT = { agregar: "agregar canción", saltar: "saltar", pausar: "pausar", reanudar: "reanudar",
+  ver_cola: "ver la cola (parlante)", ver_cola_rapida: "ver la cola rápida (teléfonos)", like: "dar like", likes: "leer likes" };
+function explicarCheck(texto) {
+  const L = texto.split("\n");
+  const linea = re => L.map(l => l.match(re)).filter(Boolean);
+  const total = (texto.match(/Historial: (\d+) operaciones/) || [])[1] || "?";
+  const limpio = /Resultado: sin violaciones/.test(texto);
+  const marca = ok => ok === null ? `<span class="neutro">–</span>` : ok ? `<span class="ok">✓</span>` : `<span class="mal">✗</span>`;
+
+  const lin = linea(/objeto (\S+): (\d+) operaciones — (.+)/);
+  const linHtml = lin.length ? lin.map(m => m[3] === "cumple"
+    ? `<p>${marca(true)} Sí. Las ${m[2]} operaciones de la cola encajan en <b>un solo orden</b> que respeta el tiempo real.</p>`
+    : `<p>${marca(false)} ${esc(m[3])}: hay respuestas que ningún orden único explica.</p>`).join("")
+    : `<p>${marca(null)} No hubo operaciones de la cola.</p>`;
+
+  const conv = linea(/objeto likes:(\S+): (converge|NO CONVERGE|sin lecturas finales)/);
+  const convHtml = conv.length ? conv.map(m => {
+    const c = nombre(m[1]);
+    if (m[2] === "converge") return `<p>${marca(true)} ${esc(c)}: las réplicas leídas por separado tienen <b>los mismos likes</b>.</p>`;
+    if (m[2] === "NO CONVERGE") return `<p>${marca(false)} ${esc(c)}: las réplicas terminaron con likes distintos.</p>`;
+    return `<p>${marca(null)} ${esc(c)}: no se leyó en cada réplica al final.</p>`;
+  }).join("") : `<p>${marca(null)} Nadie dio like en esta demo.</p>`;
+
+  const lid = (texto.match(/un líder por periodo — cumple \((.+)\)/) || [])[1];
+  const dos = linea(/periodo (\d+): DOS LÍDERES (.+)/);
+  const lidHtml = dos.length ? dos.map(m => `<p>${marca(false)} En el periodo ${m[1]} hubo dos líderes: ${esc(m[2])}.</p>`).join("")
+    : lid ? `<p>${marca(true)} No. Cada periodo tuvo un solo líder: ${esc(lid.replace(/periodo (\d+): /g, "periodo $1 → "))}.</p>`
+    : `<p>${marca(null)} No se pudo revisar.</p>`;
+
+  const costo = linea(/^\s+(\w+): (\d+) ok, (\d+) sin respuesta, latencia p50 (\d+) ms, p95 (\d+) ms, mayor tiempo sin respuestas ok ([\d.]+) s/);
+  const filas = costo.map(m => `<tr><td>${esc(OPS_TXT[m[1]] || m[1])}</td><td>${FUERTES.has(m[1]) ? "linearizable" : "eventual"}</td>
+    <td class="n">${m[2]}</td><td class="n">${m[3]}</td><td class="n">${m[4]} ms</td><td class="n">${m[5]} ms</td></tr>`).join("");
+  const hueco = op => (costo.find(m => m[1] === op) || [])[6];
+  const sinServicio = hueco("ver_cola") && hueco("likes")
+    ? `<p class="nota">Tiempo más largo sin respuesta durante las fallas: <b>ver la cola ${hueco("ver_cola")} s</b> (linearizable) contra <b>leer likes ${hueco("likes")} s</b> (eventual). Las dos se piden cada segundo, así que es el tiempo real sin servicio.</p>` : "";
+
+  return `<span class="cerrar">clic para cerrar ✕</span>
+    <p class="veredicto ${limpio ? "ok" : "mal"}">${limpio ? "✓ Sin violaciones: todo lo que se revisó se cumplió" : "✗ Hay una violación"}</p>
+    <p class="intro">check.py revisó los ${total} pedidos de esta demo: cada uno con su hora de inicio, su hora de fin y su respuesta.</p>
+    <div class="preg"><h3>1. ¿La cola se comportó como si hubiera una sola copia? <small>linearizability</small></h3>${linHtml}</div>
+    <div class="preg"><h3>2. ¿Las réplicas terminaron con los mismos likes? <small>convergencia</small></h3>${convHtml}</div>
+    <div class="preg"><h3>3. ¿Hubo dos líderes en el mismo periodo? <small>líderes</small></h3>${lidHtml}</div>
+    <div class="preg"><h3>4. ¿Cuánto costó cada operación? <small>costo</small></h3>
+      <table><tr><th>Operación</th><th>Garantía</th><th>Respondieron</th><th>Sin respuesta</th><th>Tiempo típico</th><th>Los más lentos</th></tr>${filas}</table>
+      <p class="nota">"Tiempo típico" es la mitad de los pedidos (p50); "los más lentos", el 95 % (p95). "Sin respuesta" son pedidos que llegaron mientras no había líder o a la réplica aislada.</p>
+      ${sinServicio}</div>
+    <details><summary>Ver la salida original de check.py</summary><pre>${esc(texto)}</pre></details>`;
+}
+
 // Cada botón corre en la laptop el mismo comando de la terminal y lo muestra,
 // para que se vea que es chaos.py y no un truco de la página.
 async function correrFalla(accion, body = {}) {
@@ -412,7 +487,7 @@ async function correrFalla(accion, body = {}) {
     .then(r => r.json()).catch(() => ({ ok: false, error: "el gateway no responde" }));
   bs.forEach(b => b.disabled = false);
   $("ultimo").textContent = r.comandos ? "$ " + r.comandos.join("   $ ") : "";
-  if (accion === "check" && r.ok) { $("salida").textContent = r.salida; $("salida").hidden = false; }
+  if (accion === "check" && r.ok) { $("salida").innerHTML = explicarCheck(r.salida); $("salida").hidden = false; }
   replicas(); refrescar();
   return r;
 }
@@ -744,20 +819,21 @@ const PASOS = [
     } },
   { t: "Evidencia: check.py revisa todo lo que pasó",
     tags: ["evidencia", "historial"],
-    ver: ["Todo lo de esta demo quedó en un historial: inicio, fin y respuesta de cada pedido", "check.py busca un orden único que explique todas las respuestas (linearizability)", "También revisa convergencia y un líder por periodo, y mide el costo"],
-    digo: "Todo lo que hicimos quedó en un historial (run/web.jsonl): cada pedido con su hora de inicio, fin y respuesta. check.py busca un orden único que explique todas las respuestas (linearizability), revisa que las réplicas converjan y que nunca haya dos líderes en el mismo periodo, y mide el costo.",
-    espero: "Resultado: sin violaciones. En el costo, agregar tarda más que like y tuvo tiempo sin respuestas durante las fallas.",
+    ver: ["Todo lo de esta demo quedó anotado: cada pedido con su hora de inicio, su hora de fin y su respuesta", "Antes de revisar, se leen los likes en cada réplica por separado", "check.py responde: ¿la cola fue como una sola copia?, ¿las réplicas terminaron iguales?, ¿hubo dos líderes a la vez?, ¿cuánto costó?"],
+    digo: "Todo lo que hicimos quedó anotado en un historial (run/web.jsonl). Antes de revisarlo, leo los likes en cada réplica por separado: es la lectura final, para ver si terminaron iguales. check.py busca un orden único que explique todas las respuestas de la cola, compara esas lecturas finales, revisa que no haya dos líderes en un periodo y mide cuánto tardó cada operación.",
+    espero: "Sin violaciones: la cola encaja en un solo orden, los likes son iguales en las 3 réplicas y hubo un líder por periodo. La cola tuvo más tiempo sin respuesta que los likes.",
     accion: "Correr check.py",
     async run() {
       const r = await correrFalla("check");
-      return [chk(r.ok && /sin violaciones/.test(r.salida), r.ok ? (/sin violaciones/.test(r.salida) ? "check.py: sin violaciones" : "check.py encontró una violación: revisa la salida") : r.error),
-              chk(true, "clic en la salida para cerrarla")];
+      const limpio = r.ok && /sin violaciones/.test(r.salida);
+      return [chk(limpio, r.ok ? (limpio ? "check.py: sin violaciones" : "check.py encontró una violación: revisa el resumen") : r.error),
+              chk(true, "el resumen explica cada pregunta; clic para cerrarlo")];
     } },
-  { t: "Cierre: el límite del diseño",
-    tags: ["modelo del sistema", "costo"],
-    ver: ["Modelo: crash-recovery con disco; tolera 1 caída de 3", "Fuera del modelo: una réplica que vuelve sin disco (escenario falla)", "Costo: sin fallas, milisegundos; con fallas, la cola espera y los likes no"],
-    digo: "Mi modelo es crash-recovery con disco y tolera 1 caída de 3. Fuera del modelo: una réplica que vuelve sin disco olvida su voto y los likes que solo ella tenía (escenario falla, check.py da VIOLACIÓN a propósito). El costo: sin fallas la diferencia es de milisegundos; con fallas la cola se congela segundos y los likes no.",
-    espero: "Los 5 escenarios están en salidas/: normal, replica, lider y particion sin violaciones; falla con la violación esperada.",
+  { t: "Cierre: qué aguanta y qué cuesta",
+    tags: ["lo que aguanta", "el precio"],
+    ver: ["Aguanta que falle 1 de las 3 réplicas: que se caiga, que quede aislada o que cambie el líder", "No se pierde nada a lo que ya se le respondió «listo»", "El precio: mientras se elige un líder nuevo (unos 2 s), la cola no acepta cambios; los likes sí"],
+    digo: "Lo que aguanta: que falle una de las tres réplicas a la vez, sea porque se cae, porque queda aislada o porque cae el líder; nunca se pierde algo que ya se confirmó. El precio de que la cola sea fuerte: mientras se elige un líder nuevo, agregar, saltar y pausar esperan unos segundos; los likes no esperan nunca. Lo que no aguanta: que una réplica vuelva con su disco borrado; ahí se pueden perder likes que solo ella tenía, y lo muestro en el escenario falla.",
+    espero: "Preguntas.",
     accion: "Terminar",
     async run() { return [chk(true, "fin de la demostración: preguntas")]; } },
 ];
@@ -849,13 +925,35 @@ $("rant").addEventListener("click", () => ordenar({ paso: rpaso - 1 }));
 $("rsig").addEventListener("click", () => ordenar({ paso: rpaso + 1 }));
 $("rpausa").addEventListener("click", () => pausarOReanudar().then(remoto));
 
+// Tabla 1 del informe (proyecto.pdf): qué garantiza cada operación y con qué.
+const TABLA_OPS = [
+  ["agregar(cancion)", "linearizable", "log de Raft + request_id para no aplicar dos veces", "espera un nuevo líder (≈2–3 s)", "solo el lado con mayoría acepta", "una ronda a la mayoría + escribir en disco"],
+  ["saltar(pos)", "linearizable", "compare-and-swap en la máquina de estados", "igual que agregar", "igual que agregar", "igual que agregar"],
+  ["pausar / reanudar", "linearizable", "log de Raft; fijan el estado (no alternan)", "igual que agregar", "igual que agregar", "igual que agregar"],
+  ["ver_cola", "linearizable", "la lectura entra al log del líder", "espera un nuevo líder", "el lado con menos réplicas no responde", "igual que agregar"],
+  ["ver_cola_rapida", "eventual", "estado de la réplica que responde", "sigue funcionando", "los dos lados responden; uno atrasado", "local, sin mensajes"],
+  ["like(c, usuario)", "eventual (SEC)", "G-set por canción + gossip cada 0,5 s", "sigue funcionando", "los dos lados aceptan; se unen al sanar", "local; gossip periódico"],
+  ["likes(c)", "eventual", "G-set local", "sigue funcionando", "cada lado ve sus likes", "local, sin mensajes"],
+];
+function mostrarTabla() {
+  $("salida").innerHTML = `<span class="cerrar">clic para cerrar ✕</span>
+    <p class="veredicto">Tabla de operaciones</p>
+    <p class="intro">Qué garantiza cada operación de JamQ y con qué mecanismo (Tabla 1 del informe).</p>
+    <table><tr><th>Operación</th><th>Garantía</th><th>Mecanismo</th><th>Si cae el líder o una réplica</th><th>Si hay partición</th><th>Costo</th></tr>
+    ${TABLA_OPS.map(f => `<tr class="${f[1].startsWith("linearizable") ? "fuerte" : "debil"}"><td><code>${esc(f[0])}</code></td>${f.slice(1).map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>
+    <p class="nota">Verde: linearizable (pasa por el líder y espera a la mayoría). Amarillo: eventual (responde cualquier réplica al instante).</p>`;
+  $("salida").hidden = false;
+}
+$("vertabla").addEventListener("click", mostrarTabla);
+
 if (PARLANTE) {
+  $("vertabla").hidden = false;
   document.body.classList.add("parlante"); $("banda").hidden = false; $("iniciar").hidden = false;
   setInterval(seguirControl, 500);
 }
 if (CONTROL) { document.body.classList.add("control"); $("remoto").hidden = false; remoto(); setInterval(remoto, 600); }
 $("panel").hidden = !(q.has("panel") || PARLANTE || CONTROL);
-$("salida").addEventListener("click", () => $("salida").hidden = true);
+$("salida").addEventListener("click", e => { if (!e.target.closest("details")) $("salida").hidden = true; });
 $("audio").addEventListener("ended", saltar);  // al terminar, el parlante pide saltar (CAS: no hay doble salto)
 $("audio").addEventListener("timeupdate", () => {
   const a = $("audio"); $("t0").textContent = mmss(a.currentTime); $("t1").textContent = mmss(a.duration);

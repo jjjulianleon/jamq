@@ -180,26 +180,28 @@ dispositivos de Tailscale; alguien en el mismo Wi-Fi no puede usarlos.
 **Botón:** Correr check.py
 
 **En pantalla:**
-- Todo lo de esta demo quedó en un historial: inicio, fin y respuesta de cada pedido
-- check.py busca un orden único que explique todas las respuestas (linearizability)
-- También revisa convergencia y un líder por periodo, y mide el costo
+- Todo lo de esta demo quedó anotado: cada pedido con su hora de inicio, su hora de fin y su respuesta
+- Antes de revisar, se leen los likes en cada réplica por separado
+- check.py responde: ¿la cola fue como una sola copia?, ¿las réplicas terminaron iguales?, ¿hubo dos líderes a la vez?, ¿cuánto costó?
 
-**Qué digo:** Todo lo que hicimos quedó en un historial (run/web.jsonl): cada pedido con su hora de inicio, fin y respuesta. check.py busca un orden único que explique todas las respuestas (linearizability), revisa que las réplicas converjan y que nunca haya dos líderes en el mismo periodo, y mide el costo.
+**Qué digo:** Todo lo que hicimos quedó anotado en un historial (run/web.jsonl). Antes de revisarlo, leo los likes en cada réplica por separado: es la lectura final, para ver si terminaron iguales. check.py busca un orden único que explique todas las respuestas de la cola, compara esas lecturas finales, revisa que no haya dos líderes en un periodo y mide cuánto tardó cada operación.
 
-**Predicción (antes de presionar):** Resultado: sin violaciones. En el costo, agregar tarda más que like y tuvo tiempo sin respuestas durante las fallas.
+**Predicción (antes de presionar):** Sin violaciones: la cola encaja en un solo orden, los likes son iguales en las 3 réplicas y hubo un líder por periodo. La cola tuvo más tiempo sin respuesta que los likes.
 
-### 13. Cierre: el límite del diseño
+**Qué señalar:** el resumen responde 4 preguntas. En la última línea: la cola estuvo ~5 s sin responder durante las fallas y los likes ~2 s. Abajo está la salida original de check.py, por si la piden.
+
+### 13. Cierre: qué aguanta y qué cuesta
 
 **Botón:** Terminar
 
 **En pantalla:**
-- Modelo: crash-recovery con disco; tolera 1 caída de 3
-- Fuera del modelo: una réplica que vuelve sin disco (escenario falla)
-- Costo: sin fallas, milisegundos; con fallas, la cola espera y los likes no
+- Aguanta que falle 1 de las 3 réplicas: que se caiga, que quede aislada o que cambie el líder
+- No se pierde nada a lo que ya se le respondió «listo»
+- El precio: mientras se elige un líder nuevo (unos 2 s), la cola no acepta cambios; los likes sí
 
-**Qué digo:** Mi modelo es crash-recovery con disco y tolera 1 caída de 3. Fuera del modelo: una réplica que vuelve sin disco olvida su voto y los likes que solo ella tenía (escenario falla, check.py da VIOLACIÓN a propósito). El costo: sin fallas la diferencia es de milisegundos; con fallas la cola se congela segundos y los likes no.
+**Qué digo:** Lo que aguanta: que falle una de las tres réplicas a la vez, sea porque se cae, porque queda aislada o porque cae el líder; nunca se pierde algo que ya se confirmó. El precio de que la cola sea fuerte: mientras se elige un líder nuevo, agregar, saltar y pausar esperan unos segundos; los likes no esperan nunca. Lo que no aguanta: que una réplica vuelva con su disco borrado; ahí se pueden perder likes que solo ella tenía, y lo muestro en el escenario falla.
 
-**Predicción (antes de presionar):** Los 5 escenarios están en salidas/: normal, replica, lider y particion sin violaciones; falla con la violación esperada.
+**Predicción:** Preguntas.
 
 ## Si preguntan: "¿de verdad son 3 instancias?"
 

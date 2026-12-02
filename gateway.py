@@ -124,11 +124,30 @@ def lado_chico(args):
             "salida": f"agregar en {n}: {'ok' if a.get('ok') else 'sin respuesta'} · like en {n}: {'ok' if lk.get('ok') else 'falló'}"}
 
 
+def canciones_con_like(historial):
+    """Canciones que recibieron algún like en el historial (lista de dicts)."""
+    return sorted({str(h["args"].get("cancion")) for h in historial if h.get("op") == "like" and h.get("args")})
+
+
+def lecturas_finales():
+    """Lee los likes de cada canción en cada réplica por separado (client.final).
+    Sin estas lecturas check.py no puede decir si las réplicas terminaron iguales."""
+    ruta = AQUI / "run" / "web.jsonl"
+    try:
+        hist = [json.loads(l) for l in ruta.read_text().splitlines() if l.strip()]
+    except OSError:
+        return
+    c = Client("web", str(ruta), run_dir=str(AQUI / "run"), timeout=5)
+    for cancion in canciones_con_like(hist):
+        c.final("likes", cancion=cancion)
+
+
 def panel(op, args=None):
     """Respuesta de /api/check o /api/falla/ACCION."""
     if op == "falla/lado_chico":
         return lado_chico(args or {})
     if op == "check":
+        lecturas_finales()
         _, salida = correr("check.py", "run/web.jsonl")
         return {"ok": True, "comandos": ["python3 check.py run/web.jsonl"], "salida": salida}
     try:
