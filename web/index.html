@@ -169,6 +169,7 @@
   .grande { width: 100%; background: var(--text); color: #000; font-weight: 800; padding: 16px; font-size: 17px;
             border-radius: var(--r); margin-top: 16px; }
   .grande.verde { background: var(--green); }
+  #rpausa { background: var(--hover); color: var(--text); }
   .grande:disabled { opacity: .6; }
   #remoto .gnav button { padding: 12px 20px; font-size: 16px; }
   @media (max-width: 900px) {
@@ -207,6 +208,7 @@
     <button id="rejecutar" class="grande"></button>
     <h4 id="rpasado" hidden>Qué pasó</h4><ul id="rres"></ul>
     <div class="gnav"><button id="rant">◀ Anterior</button><button id="rsig">Siguiente ▶</button></div>
+    <button id="rpausa" class="grande"></button>
     <h4>En el proyector se ve</h4><ul id="rver"></ul>
   </div>
 </section>
@@ -631,18 +633,18 @@ const PASOS = [
     } },
   { t: "Pausa para todos (replicada)",
     tags: ["linearizable", "estado replicado"],
-    ver: ["La pausa también pasa por el log: todos ven el mismo estado", "Pausar fija el estado, no lo alterna: dos pausas a la vez dejan la música pausada", "El parlante obedece, y 3 s después se reanuda"],
-    digo: "Pausar también va por Raft, así cualquier invitado pausa y el parlante obedece. Pausar fija el estado en vez de alternarlo: si dos pausan a la vez, queda pausado.",
-    espero: "Dos pausas a la vez dejan la música pausada; 3 s después se reanuda.",
+    ver: ["La pausa también pasa por el log: todos ven el mismo estado", "Pausar fija el estado, no lo alterna: dos pausas a la vez dejan la música pausada", "La música queda pausada hasta que alguien la reanude"],
+    digo: "Pausar también va por Raft, así cualquier invitado pausa y el parlante obedece. Pausar fija el estado en vez de alternarlo: si dos pausan a la vez, queda pausado; con un interruptor, la segunda la habría vuelto a prender. Después la reanudo yo con ▶.",
+    espero: "Dos pausas a la vez dejan la música pausada, y sigue pausada: no se anulan entre sí.",
     accion: "Pausar dos veces a la vez",
     async run() {
+      // Queda pausada a propósito: se reanuda a mano con ▶ (en el parlante o en el celular).
       const [a, b] = await Promise.all([api("pausar"), api("pausar")]);
       await refrescar();
-      const out = [chk(a.ok && b.ok && a.result && b.result, "las dos pausas dejan la cola pausada (no se alterna)")];
-      await dormir(3000);
-      const r = await api("reanudar"); refrescar();
-      out.push(chk(r.ok && r.result === false, "reanudada para todos"));
-      return out;
+      const w = await esperar(s => vivos(s).length > 0 && vivos(s).every(([, v]) => v.pausado), 3000);
+      return [chk(a.ok && b.ok && a.result && b.result, "las dos pausas responden «pausada»: no se anulan entre sí"),
+              chk(w, w ? `las ${vivos(w.s).length} réplicas quedan en pausa` : "las réplicas no quedaron en pausa"),
+              chk(true, "sigue en pausa: reanúdala con ▶ cuando termines de explicar")];
     } },
   { t: "Cae una seguidora",
     tags: ["falla: se cae un proceso", "mayoría 2 de 3"],
@@ -834,6 +836,7 @@ async function remoto() {
   $("rejecutar").textContent = c.corriendo ? "corriendo en el proyector…" : r ? "↻ Repetir" : "▶ " + p.accion;
   $("rpasado").hidden = !r; html("rres", r ? lista(r) : "");
   $("rant").disabled = c.paso === 0; $("rsig").disabled = c.paso === PASOS.length - 1;
+  $("rpausa").textContent = pausado ? "▶ Reanudar la música para todos" : "⏸ Pausar la música para todos";
 }
 const ordenar = cambios => enviarControl(cambios).then(c => {
   if (c && c.error) toast(c.error, true);
@@ -844,6 +847,7 @@ $("rsalir").addEventListener("click", () => ordenar({ activa: false }));
 $("rejecutar").addEventListener("click", () => ordenar({ ejecutar: true }));
 $("rant").addEventListener("click", () => ordenar({ paso: rpaso - 1 }));
 $("rsig").addEventListener("click", () => ordenar({ paso: rpaso + 1 }));
+$("rpausa").addEventListener("click", () => pausarOReanudar().then(remoto));
 
 if (PARLANTE) {
   document.body.classList.add("parlante"); $("banda").hidden = false; $("iniciar").hidden = false;

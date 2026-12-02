@@ -85,11 +85,13 @@ dispositivos de Tailscale; alguien en el mismo Wi-Fi no puede usarlos.
 **En pantalla:**
 - La pausa también pasa por el log: todos ven el mismo estado
 - Pausar fija el estado, no lo alterna: dos pausas a la vez dejan la música pausada
-- El parlante obedece, y 3 s después se reanuda
+- La música queda pausada hasta que alguien la reanude
 
-**Qué digo:** Pausar también va por Raft, así cualquier invitado pausa y el parlante obedece. Pausar fija el estado en vez de alternarlo: si dos pausan a la vez, queda pausado.
+**Qué digo:** Pausar también va por Raft, así cualquier invitado pausa y el parlante obedece. Pausar fija el estado en vez de alternarlo: si dos pausan a la vez, queda pausado; con un interruptor, la segunda la habría vuelto a prender. Después la reanudo yo con ▶.
 
-**Predicción (antes de presionar):** Dos pausas a la vez dejan la música pausada; 3 s después se reanuda.
+**Predicción (antes de presionar):** Dos pausas a la vez dejan la música pausada, y sigue pausada: no se anulan entre sí.
+
+**Después:** reanuda con ▶ (en el parlante, o "Reanudar la música para todos" en el celular).
 
 ### 6. Cae una seguidora
 
